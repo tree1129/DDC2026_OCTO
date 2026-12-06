@@ -1,0 +1,28 @@
+# macOS & exFAT metadata
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Raw unedited large media files
+281_raw.MP4
+*.raw.mp4
+*.raw.MP4
+
+# Python / ROS2 / Build artifacts (ready for code integration)
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+build/
+install/
+log/
+*.egg-info/
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
