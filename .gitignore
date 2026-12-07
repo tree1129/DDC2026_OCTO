@@ -9,6 +9,10 @@
 *.raw.mp4
 *.raw.MP4
 
+# Runtime TLS certificates & logs
+*.pem
+*.log
+
 # Python / ROS2 / Build artifacts (ready for code integration)
 __pycache__/
 *.py[cod]

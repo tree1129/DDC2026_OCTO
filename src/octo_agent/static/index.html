@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OCTO 小八 · 多模态意图感知与语音控制 Agent</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-logo">🐙</div>
+      <div class="brand-title">
+        <h1>OCTO 小八 · 柔性第三只手意图 Agent</h1>
+        <p>主动感知到点吃饭 · 点头默契确认 · 自然语音控制 · 端侧零延迟闭环</p>
+      </div>
+    </div>
+
+    <div class="status-pills">
+      <div id="mealtimePill" class="pill mealtime hidden">
+        <span class="dot"></span> 🍱 用餐/能量补给时段
+      </div>
+      <div class="pill online">
+        <span class="dot"></span> 端侧大脑在线 · RDK 连接数: <strong id="rdkCount">0</strong>
+      </div>
+      <button id="openSettingsBtn" class="icon-btn">⚙️ 大模型 / 硬件桥接配置</button>
+    </div>
+  </header>
+
+  <!-- 3-Column Embodied Agent Workspace -->
+  <main class="dashboard">
+    <!-- Left Column: Camera Vision & Proactive Context -->
+    <section class="card">
+      <div class="card-header">
+        <h2>👁️ 实时视觉与头部意图感知</h2>
+        <span id="visionEngineBadge" class="sub-badge">待开启摄像头</span>
+      </div>
+
+      <div class="cam-box">
+        <video id="webcamVideo" playsinline muted></video>
+        <canvas id="visionOverlay"></canvas>
+        <div id="gestureToast" class="gesture-toast">✅ 识别到点头！</div>
+        <div id="camPlaceholder" class="cam-placeholder">
+          <div style="font-size: 32px;">📷</div>
+          <p style="font-size: 12.5px; line-height: 1.5;">
+            开启摄像头后，小八将实时捕捉你的<br />
+            <strong>【点头确认】·【摇头取消】·【张嘴想吃】</strong>
+          </p>
+          <button id="startCamBtn" class="primary-btn">开启实时视觉感知</button>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-item">
+          <div class="metric-label"><span>点头能量 (Nod)</span><span>确认/要吃</span></div>
+          <div class="metric-bar"><div id="barNod" class="metric-fill"></div></div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label"><span>摇头能量 (Shake)</span><span>取消/退回</span></div>
+          <div class="metric-bar"><div id="barShake" class="metric-fill"></div></div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label"><span>张嘴投喂信号</span><span>无感喂食</span></div>
+          <div class="metric-bar"><div id="barMouth" class="metric-fill"></div></div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label"><span>手部占用状态</span><strong id="valHands" style="color:#5b46b8">忙碌中</strong></div>
+          <div style="font-size:11px; color:#64748b; margin-top:2px;">双手忙时优先主动伸手</div>
+        </div>
+      </div>
+
+      <!-- Quick Simulation Triggers for Stage Demo -->
+      <div class="sim-row">
+        <button id="simMealBtn" class="sim-btn">🍱 模拟「该吃饭了」主动感知</button>
+        <button id="simNodBtn" class="sim-btn">🙂 模拟「点个头」默契触发</button>
+        <button id="simMouthBtn" class="sim-btn">👄 模拟「张嘴」直接投喂</button>
+        <button id="simShakeBtn" class="sim-btn">↔️ 模拟「摇摇头」柔顺退回</button>
+      </div>
+
+      <div class="context-panel">
+        <div style="font-size:12.5px; font-weight:700; color:#334155; margin-top:4px;">当前场景上下文（决定点头默认意图）</div>
+        <div class="scene-tabs">
+          <button class="scene-tab active" data-scene="fun">🎮 For fun</button>
+          <button class="scene-tab" data-scene="help">🛠️ For help</button>
+          <button class="scene-tab" data-scene="care">💛 For care</button>
+        </div>
+
+        <div class="toggle-row">
+          <span>✨ 主动意图感知模式（免唤醒词）</span>
+          <label class="switch">
+            <input type="checkbox" id="proactiveToggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <span>🍱 处于饭点 / 饥饿上下文</span>
+          <label class="switch">
+            <input type="checkbox" id="mealtimeToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <span>🔊 小八温柔语音播报反馈</span>
+          <label class="switch">
+            <input type="checkbox" id="ttsToggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Center Column: Octopus Avatar + Continuum Arm Twin + Voice Control -->
+    <section class="center-stage">
+      <div class="card" style="padding: 14px;">
+        <div class="octo-stage-wrap">
+          <div class="octo-speech-bubble">
+            <span class="octo-speech-icon">🐙</span>
+            <div id="octoSpeechText" class="octo-speech-text">
+              嗨！我是你身边的八爪鱼柔性第三只手「小八」～到了饭点我会主动提醒喂你吃饭，平时不用开口，对着我【点个头】或直接对我说话都可以控制机械臂哦！
+            </div>
+          </div>
+
+          <canvas id="octoStageCanvas"></canvas>
+
+          <div id="pendingBanner" class="pending-intent-banner hidden">
+            <span id="pendingLabel" style="font-size:13px; font-weight:700;">
+              💡 小八猜你想吃东西：对着镜头【点点头】立刻递到嘴边！
+            </span>
+            <div class="pending-btns">
+              <button id="confirmPendingBtn" class="mini-confirm-btn">🙂 点头确认</button>
+              <button id="cancelPendingBtn" class="mini-cancel-btn">摇头算了</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Voice & Natural Language Command Bar -->
+      <div class="card">
+        <div class="card-header">
+          <h2>🎙️ 自然语音控制与口语意图理解</h2>
+          <span class="sub-badge">支持模糊表达与方位微调</span>
+        </div>
+
+        <div class="voice-controls">
+          <button id="micBtn" class="mic-btn">🎙️ 开启语音控制</button>
+          <div class="text-input-wrap">
+            <input
+              id="voiceTextInput"
+              type="text"
+              placeholder="直接说话，或输入如：“我有点饿了”、“把光往左移一点”、“烟好呛吹一下”..."
+            />
+            <button id="sendTextBtn" class="send-btn">发送指令</button>
+          </div>
+        </div>
+
+        <div class="quick-chips">
+          <button class="chip" data-say="我肚子有点饿了，喂我吃块薯片">🥔 “我肚子有点饿了，喂我吃块薯片”</button>
+          <button class="chip" data-say="这儿有点暗，帮我打个光">💡 “这儿有点暗，帮我打个光”</button>
+          <button class="chip" data-say="焊锡烟太呛了，帮我吹一下">🌀 “焊锡烟太呛了，帮我吹一下”</button>
+          <button class="chip" data-say="我单手拧不开这瓶矿泉水">💧 “我单手拧不开这瓶矿泉水”</button>
+          <button class="chip" data-say="再往左一点，高一点">↖️ “再往左一点，高一点”</button>
+          <button class="chip" data-say="不用了，回去休息吧">🫧 “不用了，回去休息吧”</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Robotic Arm Presets, Control Packet & Intent Log -->
+    <section style="display: flex; flex-direction: column; gap: 16px;">
+      <div class="card">
+        <div class="card-header">
+          <h2>🦾 连续体机械臂动作面板 & 控制帧</h2>
+          <span class="sub-badge">WS :8781</span>
+        </div>
+
+        <div class="action-grid">
+          <button class="arm-action-btn" data-action="FEED_SNACK">🍡 夹取零食喂到嘴边</button>
+          <button class="arm-action-btn" data-action="HELP_DRINK">🥤 柔顺递水辅助饮水</button>
+          <button class="arm-action-btn" data-action="UNSCREW_CAP">🔩 探出协同拧开瓶盖</button>
+          <button class="arm-action-btn" data-action="ADJUST_LIGHT">💡 焊点上方自动补光</button>
+          <button class="arm-action-btn" data-action="BLOW_FUME">🌀 凑近吹散焊锡白烟</button>
+          <button class="arm-action-btn" data-action="SAFE_RETRACT">🫧 柔顺收拢安全待机</button>
+        </div>
+
+        <pre id="telemetryPre" class="telemetry-pre">{
+  "status": "OCTO_READY",
+  "ws_bridge": "ws://0.0.0.0:8781",
+  "mode": "passive_compliant",
+  "segment_curvatures_deg": [-15.0, 20.0, -10.0]
+}</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>🧠 实时意图推理链日志</h2>
+          <span class="sub-badge">端侧毫秒级响应</span>
+        </div>
+        <div id="intentFeed" class="intent-feed">
+          <div class="feed-item">
+            <div class="feed-meta"><span>系统就绪</span><span>本地闭环</span></div>
+            <div class="feed-title">🐙 小八意图感知引擎已启动</div>
+            <div class="feed-reason">正在监听语音、用餐时段与头部动作（点头=确认/再来一口，摇头=取消撤回）。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 style="font-size:16px;">⚙️ 大模型接入与 RDK 机械臂硬件桥接</h3>
+      <p style="font-size:12px; color:#64748b; margin-top:4px;">
+        小八内置毫秒级本地语义与手势意图引擎（免 Key 即用）；如需开放式长句推理可填入兼容 OpenAI 协议的 API Key。
+      </p>
+
+      <div class="form-group">
+        <label>OpenAI 兼容 Base URL（如 DeepSeek / 通义千问 / 本地 Ollama）</label>
+        <input id="cfgBaseUrl" type="text" placeholder="https://api.deepseek.com/v1" />
+      </div>
+      <div class="form-group">
+        <label>API Key（留空则完全使用端侧本地零延迟推理）</label>
+        <input id="cfgApiKey" type="password" placeholder="sk-..." />
+      </div>
+      <div class="form-group">
+        <label>模型名称</label>
+        <input id="cfgModel" type="text" placeholder="deepseek-chat" />
+      </div>
+      <div class="form-group">
+        <label>RDK 机械臂 HTTP Webhook 地址（可选，或直接连 ws://本机IP:8781）</label>
+        <input id="cfgRdkWebhook" type="text" placeholder="http://192.168.1.88:8000/arm/cmd" />
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px;">
+        <button id="closeSettingsBtn" class="icon-btn">取消</button>
+        <button id="saveSettingsBtn" class="primary-btn">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

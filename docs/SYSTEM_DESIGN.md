@@ -80,11 +80,18 @@ $$
 
 ---
 
-## 3. 双后端容错硬件抽象层（Bare-Metal UART & ROS 2 Humble）
+## 3. 双后端容错硬件抽象层与多模态意图协同（Full-Stack Architecture）
+
+### 3.1 具身多模态意图决策层（`src/octo_agent/`）
+位于控制栈顶层的 **OCTO Agent** 负责将非结构化的人类微姿态与自然语言转化为底层连续体动作原语：
+- **主动时间-状态机触发**：监测用餐时段与双手占用上下文，主动挂起低打扰投喂建议（Pending Intent Proposal）。
+- **双模面部微姿态状态解码**：在线支持 MediaPipe 478 点三维人脸几何比值解算，离线自动降级至基于 YCbCr 肤色分割与亚像素块匹配（SAD Optical Flow）的俯仰/偏航振荡检测器及下唇暗腔比检测器，实现**点头确认（Nod）**、**摇头撤回（Shake）**与**张嘴即喂（Mouth-Open）**的零口令交互。
+- **硬件无缝直通**：通过 `rdk_hardware_driver.py` 直接联动 `a03_web.py` 的 `/api/teach/goto`、`/api/feed`（自动武装本体感知咬合检测器）与 `/api/set` 关节流控通道。
 
 ```mermaid
 flowchart TB
     subgraph Apps["上层交互与感知客户端"]
+        AGENT["OCTO 多模态意图 Agent (:8780 / HTTPS :8443)<br/>主动知饥 · 点头/张嘴识别 · 自然语音控制"]
         UI["Web 实时遥操作与示教台 (:8000)"]
         YOLO["S100 端侧食物检测 (food_v3_512.onnx)"]
         PV["PhotonVision NT4 AprilTag 6D 桥接 (:5810)"]
@@ -107,6 +114,7 @@ flowchart TB
         CAM["Eye-in-Hand 腕部相机 & 环境深度相机"]
     end
 
+    AGENT -- "REST (/api/teach/goto & /api/feed) / WS" --> Core
     UI <--> Core
     YOLO <-- "拉取 /api/stream" --> MJPEG
     PV -- "POST /api/tag (6-DoF Pose)" --> Core

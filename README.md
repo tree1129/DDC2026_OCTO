@@ -10,6 +10,7 @@
 
 [![Hackathon](https://img.shields.io/badge/DDC_2026-地瓜黑客松参赛作品-FF6B35?style=for-the-badge)](https://github.com/tree1129/DDC2026_OCTO)
 [![Compute](https://img.shields.io/badge/D--Robotics-RDK_S100P_PREEMPT__RT-00A8E8?style=for-the-badge)](./docs/S100_HARDWARE_GUIDE.md)
+[![Agent](https://img.shields.io/badge/Embodied_Agent-主动知饥与点头无感交互-EC4899?style=for-the-badge)](./src/octo_agent/README.md)
 [![Actuation](https://img.shields.io/badge/Soft_Robotics-绳驱三段连续体臂-2EC4B6?style=for-the-badge)](./docs/SYSTEM_DESIGN.md)
 [![Control](https://img.shields.io/badge/Proprioception-无力传感本体咬合感知-9B5DE5?style=for-the-badge)](./src/a03_control/web/a03_web.py)
 
@@ -42,9 +43,17 @@
 
 ---
 
-## 🔬 四大核心自研技术突破
+## 🔬 五大核心自研技术突破
 
-### 1. 无外置力传感的“本体感知咬合自释放”控制（Proprioceptive Bite-Release）
+### 1. 多模态主动意图感知与微姿态无感交互 Agent（Proactive Embodied Agent）
+> 源码：[`src/octo_agent/server.py`](./src/octo_agent/server.py) · [`src/octo_agent/static/vision.js`](./src/octo_agent/static/vision.js) · [`src/octo_agent/static/octo_canvas.js`](./src/octo_agent/static/octo_canvas.js)
+
+为彻底消除“每次交互都要喊唤醒词下口令”的割裂感，我们构建了拟人化的**八爪鱼具身意图决策中枢（OCTO Agent）**：
+- **时空上下文主动知饥（Temporal-Contextual Anticipation）**：融合时间节律、手部忙碌度与场景状态，在用餐/能量补给窗口主动发起非侵入式投喂建议，无需用户率先开口。
+- **端侧双引擎微姿态解码（Head-Nod / Shake / Mouth-Open）**：内置 MediaPipe 3D 人脸网格与零外网依赖的纯端侧亚像素块匹配光流 + 唇部空腔检测双引擎——**点点头（`Nod`）**即可确认意图或根据当前场景默契执行默认协助，**摇摇头（`Shake`）**柔顺撤回待机，**张嘴（`Mouth-Open`）**持续 `580 ms` 即刻触发无声投喂。
+- **口语化语义路由与连续体数字孪生**：支持模糊口语意图直达、空间增量语音微调（如*“往左一点、抬高一点”*）以及可选 OpenAI 协议大模型长程推理，并在前端以 `60 fps` 实时渲染八爪鱼视线追踪交互与三段式连续体柔性臂数字孪生。
+
+### 2. 无外置力传感的“本体感知咬合自释放”控制（Proprioceptive Bite-Release）
 > 源码：[`src/a03_control/web/a03_web.py` (`DirectArm._feed_watch`)](./src/a03_control/web/a03_web.py)
 
 近身喂食最大的难点在于**无需用户吐字发令即可在咬住食物瞬间自然松爪**。我们创新性地将连续体柔性骨架本身作为弹性力学换能器，在 `50 Hz` 控制环中实时提取 `200 ms` 滑动窗内 6 通道关节角的瞬态微扰能量：
@@ -55,21 +64,21 @@ $$
 
 基于 48 Hz 实机遥测标定，静置悬停基线 `p95 = 0.15°`，而人嘴轻柔咬合食物瞬间的本体微扰中位数达 `p50 = 0.82°`（信噪比 **> 5.4×**）。在无需任何外部力传感器的前提下，以 `0.30°` 能量阈值实现了**实测零误报的“轻咬即松”丝滑投喂体验**。
 
-### 2. 三段常曲率（PCC）建模与正则化 Levenberg-Marquardt 主机侧实时逆解
+### 3. 三段常曲率（PCC）建模与正则化 Levenberg-Marquardt 主机侧实时逆解
 > 源码：[`src/a03_control/web/a03_web.py` (`pcc_fk` / `pcc_ik`)](./src/a03_control/web/a03_web.py) · [`src/a03_control/web/teach.py`](./src/a03_control/web/teach.py)
 
 针对绳驱连续体机械臂固有的鲍登线摩擦迟滞（Stick-Slip Hysteresis）、方位角非线性映射以及近端段 `~2°` 静摩擦死区：
 - **$\mathrm{SE}(3)$ 分段常曲率正/逆解**：构建三段串联对称半角 PCC 正运动学模型，并在 RDK S100P 端侧通过带曲率饱和惩罚项的 **Levenberg-Marquardt 阻尼最小二乘优化器**微秒级求解笛卡尔空间目标逆解。
 - **粘滑蠕变多拍收敛与安全流控**：结合 `60°/s` 角速度限幅插值、最短弧方位解缠绕、比例反馈前馈补偿（`KP_TRACK = 0.30`）与多拍稳态残差修正示教器（`teach_run`），彻底攻克连续体慢爬迟滞与阶跃甩动问题。
 
-### 3. Eye-in-Hand 端侧检测 + 6-DoF AprilTag 混合视觉伺服架构
+### 4. Eye-in-Hand 端侧检测 + 6-DoF AprilTag 混合视觉伺服架构
 > 源码：[`src/a03_control/yolo/preview_s100.py`](./src/a03_control/yolo/preview_s100.py) · [`src/a03_control/yolo/food_v3_512.onnx`](./src/a03_control/yolo/food_v3_512.onnx) · [`src/vision_localization/pv_bridge.py`](./src/vision_localization/pv_bridge.py)
 
 - **零句柄冲突视频分发中枢**：通过常驻 `V4L2-MJPEG` 零拷贝内存流（`/api/stream` & `/api/snap`）解耦相机硬件与下游多消费者进程。
 - **端侧自训练食物检测 + VLM 空间定位**：在 RDK S100P 上免重型深度学习依赖直接驱动自训练 `food_v3_512.onnx` 模型实时检测盘中食物，并支持多模态 VLM 俯拍归一化质心提取。
 - **6-DoF AprilTag 外部视觉闭环**：结合穿戴/全局环境相机（Orbbec Gemini）与 PhotonVision（NT4 `:5810` `tag36h11` 亚像素解算），实时追踪末端在相机空间中的真实 6D 位姿（`/api/tag`），通过视觉伺服闭环直接消除绳驱臂 `40~60 mm` 的开环重力下垂误差。
 
-### 4. RDK S100P 双模容错硬件抽象层（100Hz 原生协议栈 & ROS 2 Humble）
+### 5. RDK S100P 双模容错硬件抽象层（100Hz 原生协议栈 & ROS 2 Humble）
 > 源码：[`src/a03_control/a03.py`](./src/a03_control/a03.py) · [`docs/S100_HARDWARE_GUIDE.md`](./docs/S100_HARDWARE_GUIDE.md)
 
 完整实现 `0xFF 0xFE` 100 Hz 二进制串口直连帧引擎（`DirectArm`）与 ROS 2 Humble `/qingyu_api` 分布式中间件（`RosArm`）双后端无缝热切换，内置 USB `by-id` 断线自重连、控制线程 Watchdog 5 秒自愈守护与重启无冲击位姿保持（`last_target.json`）。
@@ -80,6 +89,12 @@ $$
 
 ```mermaid
 flowchart LR
+    subgraph AgentLayer["🧠 具身多模态意图 Agent (:8780)"]
+        G1["主动知饥与上下文状态机"]
+        G2["微姿态视觉引擎 (点头/摇头/张嘴)"]
+        G3["自然语音控制 & 连续体数字孪生"]
+    end
+
     subgraph Perception["👁️ 多视角空间与语义感知"]
         P1["Eye-in-Hand 腕部相机<br/>零拷贝 MJPEG 流 (/api/stream)"]
         P2["端侧食物检测引擎<br/>food_v3_512.onnx + VLM 质心定位"]
@@ -87,7 +102,7 @@ flowchart LR
     end
 
     subgraph EdgeCore["⚡ 地瓜 RDK S100P 实时控制中枢 (PREEMPT_RT)"]
-        C1["场景意图理解 & 多拍收敛示教<br/>(抓取 / 盘子 / 贴脸递送 / 补光排烟)"]
+        C1["场景意图执行 & 多拍收敛示教<br/>(抓取 / 盘子 / 贴脸递送 / 补光排烟)"]
         C2["3-Segment PCC 运动学引擎<br/>正则化 LM 实时逆解 + 60°/s 限速流控"]
         C3["无传感本体咬合检测器<br/>200ms 曲率微扰能量滤波 (SNR > 5.4x)"]
     end
@@ -98,6 +113,7 @@ flowchart LR
         A3["高顺应海绵缓冲夹爪<br/>无损抓取薯片 · 咬住即松安全投喂"]
     end
 
+    G1 & G2 & G3 -- "REST / WS :8781" --> C1
     P1 --> P2
     P2 --> C1
     P3 -- "NT4 :5810 -> /api/tag" --> C2
@@ -224,6 +240,14 @@ python3 teach.py record mouth          # 记录贴脸安全递送点
 python3 teach.py toggle                # 粘滑迟滞自补偿闭环往返切换
 ```
 
+### 5. 启动八爪鱼多模态主动意图与语音/点头交互 Agent
+
+```bash
+cd src/octo_agent
+A03_BOARD_URL=http://127.0.0.1:8000 ./deploy_rdk.sh
+# 本机打开 http://127.0.0.1:8780 (或跨设备打开 https://<S100P_IP>:8443 启用远程摄像头点头识别与麦克风语音控制)
+```
+
 ---
 
 ## 📂 工程目录全景
@@ -232,6 +256,12 @@ python3 teach.py toggle                # 粘滑迟滞自补偿闭环往返切换
 DDC2026_OCTO/
 ├── README.md                                        # 项目总览、核心技术创新与实机演示
 ├── src/
+│   ├── octo_agent/                                  # 具身多模态主动意图感知与语音/点头交互 Agent
+│   │   ├── server.py                                # 毫秒级本地多模态意图推理引擎 + HTTP/HTTPS/WS 桥接中枢
+│   │   ├── rdk_hardware_driver.py                   # 原生对接 A03 闭环引擎 (:8000) 与串口硬件驱动钩子
+│   │   ├── rdk_arm_client.py                        # 跨进程 WebSocket 实时控制帧订阅客户端
+│   │   ├── deploy_rdk.sh                            # RDK S100P 端侧一键部署脚本 (自动签发局域网 HTTPS 证书)
+│   │   └── static/                                  # 八爪鱼视线交互界面、双模点头/张嘴视觉引擎与连续体数字孪生
 │   ├── a03_control/                                 # 连续体柔性臂核心控制、运动学与顺应交互栈
 │   │   ├── a03.py                                   # 100Hz 原生串口帧协议驱动 (0x01 流控 / 0x38 反馈)
 │   │   ├── calib_scan.py                            # 三维工作空间网格自动扫描标定引擎
